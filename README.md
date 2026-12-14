@@ -1,21 +1,27 @@
 # Usage
 
-A command-line tool that automatically generates comprehensive usage documentation for Python projects using AI. It analyzes your codebase and creates clear, example-rich documentation explaining how to use your project.
+A command-line tool that automatically generates usage documentation for Python projects using an LLM via `orac` and OpenRouter. It concatenates your project's code with `catenator` and writes a `USAGE.md` file with summaries and code examples.
 
 ## Installation
 
+Requires Python 3.8+.
+
 ```bash
-pip install usage
+pip install .
 ```
+
+Depends on `catenator`, `orac`, and `python-dotenv` (see `requirements.txt` and `pyproject.toml`). If `catenator` or `orac` are not available on PyPI, install them from their local checkouts first.
 
 ## Quick Start
 
-1. Set up your API configuration in a `.env` file:
+1. Set your credentials in the environment or a `.env` file in your working directory:
 
 ```env
-API_KEY=your_api_key_here
-API_ENDPOINT=your_api_endpoint_here
+API_KEY=your_openrouter_api_key
+API_ENDPOINT=https://example.invalid/v1
 ```
+
+(`API_KEY` is passed to `orac` as `OPENROUTER_API_KEY`; `API_ENDPOINT` is required to be non-empty.)
 
 2. Generate documentation for your project:
 
@@ -23,29 +29,25 @@ API_ENDPOINT=your_api_endpoint_here
 usage
 ```
 
-This analyzes your Python project and generates a `USAGE.md` file with comprehensive documentation including code examples.
+This analyzes the current directory, writes `USAGE.md`, and prints the output.
 
 ## Command-Line Options
 
 ```bash
 usage [path]           # Generate docs for project at path (default: current directory)
 usage --rebuild        # Force regeneration, overwriting existing USAGE.md
-usage --print-only     # Print to stdout only, don't create USAGE.md file
+usage --print-only     # Print to stdout without writing USAGE.md (bypasses cache)
 ```
 
 ## Caching
 
-The tool automatically caches generated documentation in `USAGE.md` files. Subsequent runs will instantly return the cached version without making API calls. Use `--rebuild` when you've made code changes and need fresh documentation.
+Generated documentation is cached in `<path>/USAGE.md`. Subsequent runs without `--rebuild` or `--print-only` print the cached file without making an API call.
 
-## How It Works
+## Key Components
 
-1. Uses `catenator` to concatenate all Python files in your project
-2. Sends the concatenated code to an AI model via the `orac` library
-3. Generates documentation with usage examples and code snippets
-4. Saves output to `USAGE.md` for instant reuse
+- `usage/cli.py` — Console entry point (`usage`) that parses CLI arguments and handles errors.
+- `usage/main.py` — Core `main(path=".", rebuild=False, print_only=False)` implementation, caching, and LLM invocation.
+- `usage/get_usage.py` — Standalone script (`python -m usage.get_usage [path]`) that prints generated docs without reading or writing `USAGE.md`.
+- `usage/prompts/python_summary.yaml` — `orac` prompt template configured for OpenRouter (`google/gemini-2.5-flash-preview-09-2025`, temperature `0`).
 
-## Requirements
-
-- Python 3.8+
-- API credentials for OpenRouter or compatible AI service
-- `.env` file with API configuration
+See `USAGE.md` for the full CLI, Python API, configuration, and troubleshooting reference.
